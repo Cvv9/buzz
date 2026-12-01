@@ -41,18 +41,18 @@ This NIP defines a protocol for securely transferring secrets between two device
 Users need their Nostr identity on multiple devices. Today the options are:
 
 - Paste a raw `nsec` — insecure, no authentication, no encryption in transit
-- Use [NIP-46](46.md) remote signing — requires the signer device to be online for every operation
-- Enter a [NIP-06](06.md) mnemonic — manual, error-prone, not all clients support it
+- Use [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) remote signing — requires the signer device to be online for every operation
+- Enter a [NIP-06](https://github.com/nostr-protocol/nips/blob/master/06.md) mnemonic — manual, error-prone, not all clients support it
 
 NIP-46 solves *ongoing delegation*: the key stays on one device and signs remotely. This NIP solves *one-time transfer*: the key moves to the new device, which then operates independently. They are complementary — this NIP can even bootstrap a NIP-46 session as one of its payload types.
 
-This NIP provides a secure, authenticated channel between two devices that can carry any secret payload — a private key, a [NIP-46](46.md) session bootstrap, or application-specific data — without trusting the relay.
+This NIP provides a secure, authenticated channel between two devices that can carry any secret payload — a private key, a [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) session bootstrap, or application-specific data — without trusting the relay.
 
 ## Terminology
 
 - **source**: The device that holds the secret and initiates pairing (e.g., a desktop app).
 - **target**: The device that wants to receive the secret (e.g., a mobile phone).
-- **pairing relay**: Any [NIP-01](01.md) compliant relay used to route pairing events. The relay learns nothing about the payload.
+- **pairing relay**: Any [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) compliant relay used to route pairing events. The relay learns nothing about the payload.
 - **session secret**: A 32-byte random value shared via QR code, used to derive encryption keys.
 - **SAS (Short Authentication String)**: A short code displayed on both devices for the user to visually confirm, preventing man-in-the-middle attacks.
 
@@ -80,7 +80,7 @@ This NIP provides a secure one-time transfer channel. It does not provide:
 - **QR code window**: the session secret is exposed in the QR code for up to 120 seconds. Screen capture, shoulder surfing, or a compromised camera can expose it.
 - **Single-use only**: this protocol is not designed for repeated or automated transfers. Each transfer requires a new QR scan and user confirmation.
 
-For ongoing remote signing without key transfer, use [NIP-46](46.md) instead.
+For ongoing remote signing without key transfer, use [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) instead.
 
 ## QR Code Format
 
@@ -140,7 +140,7 @@ All `kind:24134` events follow this structure:
 }
 ```
 
-The `content` field is always encrypted using **NIP-44 version 2** (the `0x02` algorithm: secp256k1 ECDH, HKDF, padding, ChaCha20, HMAC-SHA256), as specified in [NIP-44](44.md). The conversation key is derived from the sender's ephemeral private key and the recipient's ephemeral public key. Implementations MUST use NIP-44 v2 and MUST reject events whose NIP-44 version byte is not `0x02`.
+The `content` field is always encrypted using **NIP-44 version 2** (the `0x02` algorithm: secp256k1 ECDH, HKDF, padding, ChaCha20, HMAC-SHA256), as specified in [NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md). The conversation key is derived from the sender's ephemeral private key and the recipient's ephemeral public key. Implementations MUST use NIP-44 v2 and MUST reject events whose NIP-44 version byte is not `0x02`.
 
 NIP-AB does not negotiate encryption versions. If a future NIP-44 version is required, this NIP will be updated with a new version indicator. Implementations MUST NOT silently fall back to an older NIP-44 version.
 
@@ -161,14 +161,14 @@ There are no unencrypted type indicators in tags or other visible fields. The re
 
 Before processing any `kind:24134` event, implementations MUST:
 
-1. Validate the event `id` and `sig` per [NIP-01](01.md).
+1. Validate the event `id` and `sig` per [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md).
 2. Validate that `pubkey` is a valid, non-zero secp256k1 curve point per [BIP-340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki).
 3. Validate that the event contains a `p` tag whose value matches the local device's ephemeral public key. This guards against misdelivery by a malicious or buggy relay.
 4. Validate that `pubkey` matches the expected peer for the current session state:
    - _source_ expects events from `target_ephemeral_pubkey` (learned from the first valid `offer`).
    - _target_ expects events from `source_ephemeral_pubkey` (learned from the QR code).
    - Before the first valid `offer`, _source_ accepts events from any `pubkey` (since `target_ephemeral_pubkey` is not yet known), but MUST lock to that pubkey after accepting.
-5. Decrypt `content` per [NIP-44](44.md). The `content` field MUST be a valid NIP-44 v2 payload (base64, 132–87472 characters per NIP-44). Events with `content` outside this range MUST be silently discarded.
+5. Decrypt `content` per [NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md). The `content` field MUST be a valid NIP-44 v2 payload (base64, 132–87472 characters per NIP-44). Events with `content` outside this range MUST be silently discarded.
 6. Parse the decrypted JSON and validate the `type` field against the expected message for the current state.
 7. **Out-of-order messages**: A message whose `type` does not match the expected message for the current protocol state is considered out-of-order. Out-of-order messages MUST be silently discarded; the session state MUST NOT advance. Implementations MUST NOT send an `abort` in response to an out-of-order message, as doing so would allow a relay to probe session state.
 
@@ -335,9 +335,9 @@ Defined payload types:
 
 | `payload_type` | Description | `payload` format |
 |----------------|-------------|------------------|
-| `nsec` | Private key transfer | [NIP-49](49.md) `ncryptsec1...` string (recommended) or `nsec1...` bech32 |
-| `bunker` | NIP-46 signer-initiated session | `bunker://...` URI as defined in [NIP-46](46.md) |
-| `connect` | NIP-46 client-initiated session | `nostrconnect://...` URI as defined in [NIP-46](46.md) |
+| `nsec` | Private key transfer | [NIP-49](https://github.com/nostr-protocol/nips/blob/master/49.md) `ncryptsec1...` string (recommended) or `nsec1...` bech32 |
+| `bunker` | NIP-46 signer-initiated session | `bunker://...` URI as defined in [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) |
+| `connect` | NIP-46 client-initiated session | `nostrconnect://...` URI as defined in [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md) |
 | `custom` | Application-specific data | String (see §Custom Payloads) |
 
 **Payload size limits**: The total serialized JSON plaintext of a `kind:24134` event's decrypted content MUST NOT exceed 65,535 bytes (the NIP-44 v2 plaintext limit). For `payload` messages, this means the `payload` field plus JSON envelope overhead (typically 50–80 bytes depending on `payload_type` and JSON escaping) must fit within this limit. In practice, `payload` values up to 65,400 bytes are safe. Implementations MUST reject (silently discard) `payload` events where the decrypted plaintext JSON exceeds 65,535 bytes.
@@ -366,7 +366,7 @@ The `app` field SHOULD use reverse-DNS notation to namespace the payload. Implem
 
 NIP-AB does not provide a mechanism for _target_ to reject a `custom` payload based on its content. If _target_ does not understand the payload, it SHOULD send `complete` with `success: false` and inform the user.
 
-For `nsec` payloads using [NIP-49](49.md) `ncryptsec` format, clients SHOULD set `KEY_SECURITY_BYTE = 0x02` (client does not track provenance) unless the client can positively assert the key has never been handled insecurely, in which case `0x01` MAY be used.
+For `nsec` payloads using [NIP-49](https://github.com/nostr-protocol/nips/blob/master/49.md) `ncryptsec` format, clients SHOULD set `KEY_SECURITY_BYTE = 0x02` (client does not track provenance) unless the client can positively assert the key has never been handled insecurely, in which case `0x01` MAY be used.
 
 ### Step 5: Completion
 
@@ -558,7 +558,7 @@ Implementations MUST enforce a session timeout (recommended: 120 seconds from QR
 
 ### Key Material on Two Devices
 
-After an `nsec` transfer, the private key exists on both devices. This is an inherent tradeoff of key transfer versus remote signing ([NIP-46](46.md)). Clients MUST store imported keys in platform-secure storage (iOS Keychain, Android Keystore, OS-level credential managers).
+After an `nsec` transfer, the private key exists on both devices. This is an inherent tradeoff of key transfer versus remote signing ([NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md)). Clients MUST store imported keys in platform-secure storage (iOS Keychain, Android Keystore, OS-level credential managers).
 
 ### Replay Protection
 
@@ -766,11 +766,11 @@ Implementations MUST also test rejection of invalid inputs. Examples of what to 
 ### Choosing a Pairing Relay
 
 The _source_ encodes the relay URL in the QR code. Implementations MAY:
-- Use the user's preferred relay from [NIP-65](65.md)
+- Use the user's preferred relay from [NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md)
 - Use a hardcoded default relay
 - Allow the user to choose
 
-The protocol is secure regardless of relay trustworthiness. For additional metadata privacy, a relay that supports [NIP-42](42.md) AUTH is preferred but not required.
+The protocol is secure regardless of relay trustworthiness. For additional metadata privacy, a relay that supports [NIP-42](https://github.com/nostr-protocol/nips/blob/master/42.md) AUTH is preferred but not required.
 
 ### SAS Display
 
@@ -817,8 +817,8 @@ The QR URI format supports multiple `relay` parameters for redundancy. Multi-rel
 
 ## Relation to Other NIPs
 
-- [NIP-01](01.md): All pairing events are valid NIP-01 events.
-- [NIP-44](44.md): Used for all encryption within pairing events.
-- [NIP-46](46.md): This NIP can bootstrap a NIP-46 session via the `bunker` or `connect` payload types. NIP-46 provides ongoing remote signing; this NIP provides one-time secure transfer. They are complementary.
-- [NIP-49](49.md): Recommended format for `nsec` payloads.
-- [NIP-59](59.md): Gift Wrap uses ephemeral keys for metadata privacy; this NIP uses ephemeral keys for session isolation. Both demonstrate the pattern of throwaway Nostr identities for protocol-level operations.
+- [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md): All pairing events are valid NIP-01 events.
+- [NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md): Used for all encryption within pairing events.
+- [NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md): This NIP can bootstrap a NIP-46 session via the `bunker` or `connect` payload types. NIP-46 provides ongoing remote signing; this NIP provides one-time secure transfer. They are complementary.
+- [NIP-49](https://github.com/nostr-protocol/nips/blob/master/49.md): Recommended format for `nsec` payloads.
+- [NIP-59](https://github.com/nostr-protocol/nips/blob/master/59.md): Gift Wrap uses ephemeral keys for metadata privacy; this NIP uses ephemeral keys for session isolation. Both demonstrate the pattern of throwaway Nostr identities for protocol-level operations.

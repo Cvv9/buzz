@@ -1,16 +1,17 @@
 # CI/CD ownership for the Cvv9 fork
 
-This repository is the VarVik-maintained `Cvv9/buzz` fork. Production Buzz runs
-on the VarVik business Lightsail node through the guarded `varvik-suite`
-deployment flow; a normal Buzz source merge does not deploy that node.
+This repository is the VarVik-maintained `Cvv9/buzz` fork. The dated
+[deployment record](../DEPLOYMENT.md) identifies the observed relay on the
+Azure business host. Suite operations own deployment; a normal Buzz source
+merge does not deploy that host.
 
 ## Validation
 
-Run `just ci` locally before opening a pull request. GitHub Actions runs the
-path-filtered CI graph on pull requests and may be started manually when hosted
-evidence is specifically required. The full graph is not rerun after merge to
-`main`; the already-reviewed PR result is the merge gate. The `release` branch
-retains its push validation for release preparation.
+Before opening a pull request, run the web and affected server checks required
+by [AGENTS.md](../AGENTS.md); do not run the aggregate `just ci` for the
+VarVik web-only scope. The CI workflow runs on pull requests, pushes to `main`
+and `release`, and manual dispatch. Its path selection controls which runtime
+suites run; native application validation requires explicit authorization.
 
 Docker validation runs on pull requests only when container inputs change.
 Cross-platform desktop canaries and mobile release candidates are manual. Helm
