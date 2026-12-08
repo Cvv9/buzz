@@ -12,7 +12,7 @@ This NIP also defines teams of agents (see "Teams") and `kind:44300` instruction
 
 ## Kind
 
-This NIP claims `kind:30175` for agent persona definitions and `kind:30178` for the shareable team-catalog projection (see "Team catalog projection: kind:30178"). Both are in the NIP-33 parameterized replaceable range (30000–39999) per [NIP-01](01.md): addressed by `(pubkey, kind, d_tag)`, with only the latest event per address retained.
+This NIP claims `kind:30175` for agent persona definitions and `kind:30178` for the shareable team-catalog projection (see "Team catalog projection: kind:30178"). Both are in the NIP-33 parameterized replaceable range (30000–39999) per [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md): addressed by `(pubkey, kind, d_tag)`, with only the latest event per address retained.
 
 This NIP also claims `kind:44300` for instructions versions (see "Instructions versions: kind:44300"). It is a regular event: stored, append-only, and never replaced.
 
@@ -57,7 +57,7 @@ The d-tag is deliberately NOT blinded (contrast with [NIP-AE](NIP-AE.md) which H
 
 There MUST be exactly one `d` tag and it MUST contain a valid slug per the grammar above. The relay enforces this constraint on ingest. There is no `p` tag — persona events are owner-to-self definitions, not directed at a counterparty.
 
-Implementations MAY include a [NIP-31](31.md) `["alt", "agent persona definition"]` tag to give unknown-kind viewers a non-leaking summary. Additional tags beyond `d` and `alt` are not defined by this NIP and have no effect on validity.
+Implementations MAY include a [NIP-31](https://github.com/nostr-protocol/nips/blob/master/31.md) `["alt", "agent persona definition"]` tag to give unknown-kind viewers a non-leaking summary. Additional tags beyond `d` and `alt` are not defined by this NIP and have no effect on validity.
 
 ## Content body
 
@@ -147,11 +147,11 @@ Persona events carry no encryption. This is deliberate:
 
 - Personas are *configuration*, not *state*. They describe what an agent should be, not what it has learned.
 - Encryption would prevent relay-side indexing, search, and third-party client rendering — all desirable for definitions that workspace members should browse.
-- Operators who need confidentiality should use relay-level access control ([NIP-42](42.md) authentication + [NIP-29](29.md) group membership) rather than event-level encryption.
+- Operators who need confidentiality should use relay-level access control ([NIP-42](https://github.com/nostr-protocol/nips/blob/master/42.md) authentication + [NIP-29](https://github.com/nostr-protocol/nips/blob/master/29.md) group membership) rather than event-level encryption.
 
 ## Replacement semantics
 
-Standard NIP-33: for a given `(pubkey, kind:30175, d_tag)`, only the event with the greatest `created_at` is the **head**. Ties are broken by lowest event `id` per [NIP-01](01.md). Relays SHOULD return only the head; clients MUST select the head from any multi-event response.
+Standard NIP-33: for a given `(pubkey, kind:30175, d_tag)`, only the event with the greatest `created_at` is the **head**. Ties are broken by lowest event `id` per [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md). Relays SHOULD return only the head; clients MUST select the head from any multi-event response.
 
 ## Writing
 
@@ -183,7 +183,7 @@ Returns all heads. Clients scope by author pubkey — two different owners MAY p
 
 ## Deletion
 
-Owners MAY publish [NIP-09](09.md) deletion requests targeting persona events. A deletion request MUST be authored by the same key (`pubkey_o`). Such requests SHOULD include `["k", "30175"]` and use an `a`-tag identifier `30175:<pubkey_o>:<slug>`.
+Owners MAY publish [NIP-09](https://github.com/nostr-protocol/nips/blob/master/09.md) deletion requests targeting persona events. A deletion request MUST be authored by the same key (`pubkey_o`). Such requests SHOULD include `["k", "30175"]` and use an `a`-tag identifier `30175:<pubkey_o>:<slug>`.
 
 A subsequent write with a later timestamp resurrects the slug under NIP-33 replacement semantics.
 
@@ -332,14 +332,14 @@ Kind `44300` records one saved version of an agent's own instructions or of a te
 
 - The owner authors every version. Agents do not author instructions versions.
 - An event MUST carry exactly one **subject tag**: either one `p` tag whose value is the agent's 64-character lowercase hex pubkey, or one `t` tag whose value is a team id (see "Team identity"). A subject tag MUST have exactly two elements. Tags are counted by their first element, so an event with both a `p` and a `t` tag, two `p` tags, two `t` tags, or a valueless `["p"]` or `["t"]` is invalid.
-- `t` values are case-sensitive. Clients and relays MUST NOT lowercase them, unlike [NIP-24](24.md) hashtags.
+- `t` values are case-sensitive. Clients and relays MUST NOT lowercase them, unlike [NIP-24](https://github.com/nostr-protocol/nips/blob/master/24.md) hashtags.
 - The event MUST NOT carry an `h` tag; it belongs to no channel.
 
-Implementations MAY include a [NIP-31](31.md) `["alt", "agent instructions version"]` tag. Other tags are not defined by this NIP and, apart from the prohibited `h` tag, have no effect on validity.
+Implementations MAY include a [NIP-31](https://github.com/nostr-protocol/nips/blob/master/31.md) `["alt", "agent instructions version"]` tag. Other tags are not defined by this NIP and, apart from the prohibited `h` tag, have no effect on validity.
 
 ### Content
 
-`content` MUST be [NIP-44](44.md) v2 ciphertext encrypted with the conversation key of `(seckey_o, pubkey_o)`: the owner encrypts to themselves.
+`content` MUST be [NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md) v2 ciphertext encrypted with the conversation key of `(seckey_o, pubkey_o)`: the owner encrypts to themselves.
 
 The plaintext is the three ASCII bytes `v1:` followed by the instructions text in UTF-8. The prefix lets an empty text be encrypted; NIP-44 cannot encrypt an empty plaintext.
 
@@ -359,7 +359,7 @@ A version that fails any check is **invalid**. Ciphertext length cannot enforce 
 
 ### Current version and history
 
-A subject's **current version** is its event with the greatest `created_at`; ties are broken by lowest event `id`, as in [NIP-01](01.md).
+A subject's **current version** is its event with the greatest `created_at`; ties are broken by lowest event `id`, as in [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md).
 
 ```
 Agent: {kinds: [44300], authors: [pubkey_o], "#p": [<agent-pubkey>]}
@@ -425,7 +425,7 @@ Clients MUST publish instructions versions, and deletion requests for them, only
 
 ### Deletion: kind:44300
 
-Owners MAY publish [NIP-09](09.md) deletion requests for instructions versions, one `e` tag per version. A deletion request for a `kind:44300` event MUST carry `["k", "44300"]`; the relay classifies it by that tag, so it stays private after its target is removed (see "Access control: kind:44300 author-only"). A relay MAY accept only one target per request. Clients SHOULD publish one request per version, retry until every version is deleted, and MUST NOT report a subject's history deleted after deleting only part of it.
+Owners MAY publish [NIP-09](https://github.com/nostr-protocol/nips/blob/master/09.md) deletion requests for instructions versions, one `e` tag per version. A deletion request for a `kind:44300` event MUST carry `["k", "44300"]`; the relay classifies it by that tag, so it stays private after its target is removed (see "Access control: kind:44300 author-only"). A relay MAY accept only one target per request. Clients SHOULD publish one request per version, retry until every version is deleted, and MUST NOT report a subject's history deleted after deleting only part of it.
 
 - A client that deletes an agent SHOULD delete all of that agent's versions. It MUST NOT delete any team's versions.
 - A client that deletes a team follows "Deleting a team".
