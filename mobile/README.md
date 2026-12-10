@@ -1,6 +1,6 @@
 # Buzz Mobile
 
-Flutter mobile client for Buzz.
+Flutter mobile client for Buzz. VarVik links to the existing store app. The native development commands below apply only to explicitly requested mobile work.
 
 See [VISION_MOBILE.md](../VISION_MOBILE.md) for intended behavior and
 architecture.
@@ -206,15 +206,13 @@ mode produces an unsigned release bundle and refuses to run if any
 ```
 lib/
 ├── main.dart              # Entry point, Riverpod bootstrap
-├── app.dart               # MaterialApp with theme
-├── shared/
-│   └── theme/             # Catppuccin light/dark, spacing tokens, extensions
-└── features/
-    └── home/              # Placeholder home surface
+├── app.dart               # App shell and feature wiring
+├── shared/                # Auth, community, relay, read state, push, huddles, theme
+└── features/              # Home, channels, activity, forum, search, pairing and settings
 ```
 
 - **State management:** Riverpod + Hooks (`HookConsumerWidget`)
-- **Theme:** Catppuccin Latte (light) / Macchiato (dark) — matches desktop
+- **Theme:** Buzz light/dark by default, following system appearance. The theme catalog and user preferences live under `mobile/lib/shared/theme/`.
 - **Spacing:** `Grid` tokens for consistent spacing
 - **Linting:** `flutter_lints` + `riverpod_lint` via `custom_lint`
 - **Feature isolation:** No cross-feature imports except `shared/`

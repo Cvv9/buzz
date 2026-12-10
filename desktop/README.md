@@ -10,13 +10,15 @@ Desktop chat shell with:
 
 ## Scripts
 
-- `pnpm dev` - run the web frontend
+Run these from `desktop/` for explicitly requested desktop development. For the VarVik browser workspace, use [the web client](../web/package.json).
+
+- `pnpm dev` - run the desktop shell’s Vite frontend
 - `pnpm tauri dev` - run the desktop app
 - `pnpm build` - typecheck and build frontend
 - `pnpm typecheck` - TypeScript checks
 - `pnpm lint` - Biome lint
 - `pnpm format` - Biome format (write)
-- `pnpm check` - Biome check
+- `pnpm check` - Biome check and repository typography/pubkey guards
 
 ## Structure
 

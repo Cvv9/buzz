@@ -16,7 +16,7 @@ Status: **partially implemented**. Done on this branch:
 - Slice 3 (create-command part) — `crates/buzz-cli/src/links.rs`, `link`
   output field on `pr open` / `issues create` / `repos create` /
   `projects create`, base prompt guidance, cross-language golden-format tests.
-- Sharing from the UI — `lib/projectShareLinks.ts` maps the Projects read
+- Sharing from the UI — `desktop/src/features/projects/lib/projectShareLinks.ts` maps the Projects read
   models onto links, surfaced as "Copy link" in the project, repository,
   issue, and pull request row menus and as a copy button in the project,
   issue, and pull request detail headers.

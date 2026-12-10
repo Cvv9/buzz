@@ -27,6 +27,6 @@ ownership.
 
 ## Source, runtime and recovery evidence
 
-Read [the dated runtime and backup observation](docs/release/2026-10-06/RUNTIME_EVIDENCE.md) and [its source receipt](docs/release/2026-10-06/delivery-source-observation.json). Explore the [release identity sequence](docs/architecture/relay-delivery.sequence.html), backed by its [specification](docs/architecture/relay-delivery.sequence.json). These records distinguish current repository controls from the observed deployment and retained native pin.
+Read [the dated runtime and backup observation](docs/release/2026-10-06/RUNTIME_EVIDENCE.md) and [its source receipt](docs/release/2026-10-06/delivery-source-observation.json). Explore the [release identity sequence](docs/architecture/relay-delivery.sequence.html), backed by its [specification](docs/architecture/relay-delivery.sequence.json). The sequence describes repository controls at its pinned source revision; the dated records describe the observed deployment and retained native pin at the time of observation, not verified live status.
 
 The [previous delivery card](docs/archive/DEPLOYMENT-2026-10-06-before-azure-review.md) retains its original date and former Lightsail declaration. This local correction is paired with the Suite registry review; publication and adoption remain separate.

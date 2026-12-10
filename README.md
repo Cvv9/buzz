@@ -154,6 +154,8 @@ See **Quick start** below — this is the developer / self-host path.
 
 ## Quick start
 
+The commands below describe the upstream full desktop development setup. For VarVik web and server work, follow the scoped instructions in [AGENTS.md](AGENTS.md); do not run the aggregate setup, build, or CI commands below for that scope.
+
 You'll need [Docker](https://docs.docker.com/get-docker/) and [Hermit](https://cashapp.github.io/hermit/) (or Rust 1.88+, Node 24+, pnpm 10+, `just`).
 
 **Once:**
@@ -265,7 +267,7 @@ just build          # Build the Rust workspace
 just check          # fmt + clippy + desktop check
 just test-unit      # Unit tests (no infra required)
 just test           # Full suite (starts services if needed)
-just ci             # Everything CI runs
+just ci             # Aggregate full-workspace checks (not for VarVik web scope)
 just reset          # ⚠️  Wipe data + recreate
 ```
 

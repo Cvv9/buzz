@@ -2,6 +2,8 @@
 
 ## Purpose and decision rules
 
+This document preserves the parity plan and its baseline at the time of planning. For the browser routes in this checkout, see [the route definitions](../web/src/app/routes.ts) and [feature implementations](../web/src/features). They include messages, huddles, forum posts, reminders, search, projects, moderation, pairing and workflows. The matrix records planning decisions and does not establish deployed feature availability.
+
 This document is the implementation scope for making `web/` a first-class Buzz
 client without weakening the relay's Nostr-first model or silently treating a
 desktop-local capability as browser-safe. It is based on the current desktop
@@ -59,7 +61,7 @@ protocol.
    DM visibility `30622`, private managed-agent state, and push leases must
    never be made broadly queryable in browser code.
 
-### Current browser baseline
+### Browser baseline when the plan was written
 
 The web app is not just the repository browser. Its `/` workspace already has
 an encrypted local browser identity (or NIP-07), NIP-42/NIP-98-capable relay

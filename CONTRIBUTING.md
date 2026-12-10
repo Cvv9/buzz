@@ -293,15 +293,7 @@ See `TESTING.md` for the full multi-agent E2E testing guide.
 
 ### CI Gate
 
-Before opening a PR, run the full CI gate locally:
-
-```bash
-just ci
-# Runs: check + unit tests + desktop build + Tauri check + mobile tests
-```
-
-This is the same check that runs in CI. PRs that fail `just ci` will not be
-merged. If `just ci` fails on formatting, `just fix-all` fixes it in one shot (`rustfmt` + Tauri fmt + desktop, web, and mobile formatters).
+For VarVik web and server work, follow the scoped checks in [AGENTS.md](AGENTS.md) and [CI/CD ownership](docs/CI_CD.md). Do not run `just ci` or `just setup` for this scope: those aggregate commands include native application work. CI selects lanes by changed paths; local checks and CI results are separate evidence.
 
 ---
 
@@ -390,7 +382,7 @@ required. The scope (in parentheses) is optional but encouraged.
    config variables are documented. Update `README.md`, `AGENTS.md`, or
    `VISION.md` as appropriate.
 
-4. **CI passing** — `just ci` passes locally before you push.
+4. **CI passing** — run the scoped local checks in [AGENTS.md](AGENTS.md) and verify the relevant CI lanes.
 
 5. **Clear description** — the PR description explains:
    - What problem this solves (or what feature it adds)

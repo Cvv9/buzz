@@ -6,7 +6,7 @@ Mobile uses immutable release-candidate tags cut directly from remote `main`:
 | Lane | Entry point | Artifact |
 |------|-------------|----------|
 | Desktop | `just release-desktop <version>` | Packaged desktop app (signed/notarized macOS, unsigned Windows, and Linux) |
-| Relay | `just release-relay` | `ghcr.io/block/buzz` container image |
+| Relay | `just release-relay` | Relay container image (fork default `ghcr.io/cvv9/buzz`) |
 | Mobile | `scripts/mobile-release.sh candidate X.Y.Z` | Exact `mobile-vX.Y.Z-rc.N` source identity |
 
 The lanes version independently. Desktop reads its manifests, relay reads its
@@ -86,8 +86,10 @@ prior release's recorded squash commit; tag ancestry is deliberately irrelevant.
    `debug-0.3.0` and `debug-latest`) for native profiling. The ordinary tags
    remain stripped and are the default for deployments that do not need it.
 
-Every push to `main` continues to publish the rolling relay `:main` and
-`:sha-<7>` tags, plus matching `:debug-main` and `:debug-sha-<7>` variants.
+In this fork a push to `main` does not publish relay images. Publication requires
+a `relay-v*` tag or a rescue dispatch bound to that tag. The Docker workflow
+checks the source against a successful same-SHA push CI run on `main` or
+`release`. See [deployment identity](docs/deployment-identity.md) for digest verification.
 
 #### NIP-FI upload proof freshness (relay floor)
 
@@ -240,22 +242,22 @@ for the rest of the private pipeline contract.
 Desktop publishes two GitHub releases:
 
 1. **`desktop-v<version>`**: the user-facing release with installers and the
-   exact `updater-manifest.json` promotion candidate. Publishing this release
-   does not expose it through in-app auto-update.
+   exact `updater-manifest.json` for that version.
 2. **`buzz-desktop-latest`**: the rolling auto-updater release. Its
-   `latest.json` changes only through the manual promotion workflow.
+   stable releases create this release if needed and upload `latest.json` after
+   publishing the versioned release. Prereleases leave it unchanged.
 
-### Promote an OSS desktop release to auto-update
+### Re-promote a stable desktop release
 
-After installing and testing the published `desktop-v<version>` artifacts, run
-**Promote OSS Desktop Auto-Update** from the `main` branch and enter the exact
+For a manual re-promotion, run **Promote Desktop Auto-Update** from the
+`main` branch and enter the exact
 stable `X.Y.Z` version. The workflow validates the immutable tag and release,
 the retained manifest and every referenced updater asset, and requires the
 version to be newer than the currently promoted version before replacing
 `buzz-desktop-latest/latest.json`. Same-version retries succeed only when the
 manifest is identical; downgrades are rejected.
 
-Withholding promotion leaves existing clients on the previous version. If a
+The stable release workflow already updates the rolling manifest. If a
 promoted release is bad, ship and promote a higher patch version; changing the
 manifest to an older version does not downgrade clients that already updated.
 

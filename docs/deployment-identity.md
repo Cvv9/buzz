@@ -1,7 +1,6 @@
 # Relay deployment identity
 
-Canonical relay images from `ghcr.io/block/buzz` carry two signed
-attestations:
+For a `relay-v*` release or its tag-bound rescue dispatch, the [Docker workflow](../.github/workflows/docker.yml) publishes the fork’s relay image to `ghcr.io/cvv9/buzz` unless `GHCR_IMAGE` overrides it. The merged release image receives two signed attestations.
 
 - SLSA build provenance maps the immutable image digest to the source commit
   and Docker workflow run.
@@ -14,22 +13,22 @@ Architecture-specific build manifests may exist without tags while CI is
 running or after it fails; they do not receive the deployment-eligibility
 predicate and are not promotion inputs.
 
-Verify a canonical eligible digest with:
+Verify the release digest against its publishing repository and immutable release tag. Set `IMAGE_DIGEST` to the full `sha256:…` digest, and `RELEASE_TAG` to the reviewed `relay-vX.Y.Z` tag.
 
 ```bash
 gh attestation verify \
-  oci://ghcr.io/block/buzz@sha256:<digest> \
-  --repo block/buzz \
-  --signer-workflow block/buzz/.github/workflows/docker.yml \
+  "oci://ghcr.io/cvv9/buzz@${IMAGE_DIGEST}" \
+  --repo Cvv9/buzz \
+  --signer-workflow Cvv9/buzz/.github/workflows/docker.yml \
   --predicate-type https://buzz.block.xyz/attestations/deployment-eligibility/v1 \
-  --source-ref refs/heads/main
+  --source-ref "refs/tags/${RELEASE_TAG}"
 ```
 
 The predicate's `helm_chart.compatible_version` is image-to-chart metadata. It
 does not describe database schema compatibility and does not relax Buzz's rule
 that migrations remain backwards compatible.
 
-The manual pre-merge workflow publishes only to
+The upstream-only manual pre-merge workflow in `block/buzz` publishes only to
 `ghcr.io/block/buzz-staging-dev`. Those preview images are intentionally
 ineligible: they use a different package, may name non-main source, and do not
 receive the canonical deployment-eligibility predicate.
@@ -46,7 +45,7 @@ The relay health listener exposes intrinsic build identity at `/_status`:
   "build": {
     "source_sha": "<40-character-source-sha>",
     "id": "github-actions:<run-id>:<attempt>",
-    "url": "https://github.com/block/buzz/actions/runs/<run-id>/attempts/<attempt>"
+    "url": "https://github.com/Cvv9/buzz/actions/runs/<run-id>/attempts/<attempt>"
   },
   "dependencies": {
     "sample": "fresh",
@@ -79,7 +78,7 @@ Buzz chart `0.1.8` and newer accept an immutable image digest:
 
 ```yaml
 image:
-  repository: ghcr.io/block/buzz
+  repository: ghcr.io/cvv9/buzz
   digest: sha256:<64-lowercase-hex-characters>
 ```
 

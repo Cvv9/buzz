@@ -23,7 +23,8 @@ and runtime evidence answer different questions.
 
 ## Ecosystem
 
-Buzz spans five repos. This one (`block/buzz`) is the OSS source for the relay, desktop, mobile, and CLI. The others handle internal builds and deployment:
+This checkout is the VarVik fork, `Cvv9/buzz`. See [fork delivery ownership](../CI_CD.md).
+The following table describes the upstream Block project and its internal build and deployment repositories.
 
 | Repo | Purpose |
 |------|---------|
@@ -80,9 +81,9 @@ crates/
   sprig               # All-in-one harness bundling ACP, agent, and dev MCP
 
 desktop/              # Tauri 2 + React 19 desktop app
-web/                  # Browser web client (repo browser, served by the relay)
+web/                  # Browser workspace and repository browser
 mobile/               # Flutter mobile app
-migrations/           # SQL migrations (auto-applied on relay startup)
+migrations/           # SQL migrations (buzz-admin migrate, or BUZZ_AUTO_MIGRATE on relay startup)
 scripts/              # Dev tooling
 .env.example          # Config template — copy to .env before running
 ```

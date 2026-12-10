@@ -9,9 +9,8 @@ VarVik's default product is the existing web app. Follow the hard product-scope 
 ```bash
 . ./bin/activate-hermit   # activate hermit toolchain (Rust, Node, etc.)
 cp .env.example .env      # configure local environment
-just setup                # install deps, run migrations
-just relay                # start relay at ws://localhost:3000
-# Select web + affected server checks; see the product-scope rule above.
+just relay                # start dev services, migrate, then run the local relay
+# In another terminal, activate Hermit and run just web for the browser workspace.
 ```
 
 On Windows, the default agent shell is PowerShell. Do **not** dot-source or
@@ -42,9 +41,10 @@ source of truth, consumer, or invalidation boundary changes.
 
 ## Quality Gates
 
-Run `just ci` before every PR — it runs repository-wide formatting, lint,
-and static checks; Rust, Tauri, desktop, and mobile tests; and desktop and web
-builds. Clippy passing does not mean fmt passes; run both.
+For VarVik web changes, run `just web-check`, `just web-typecheck` and
+`just web-build`. Select additional tests for affected server packages.
+The upstream `just ci` aggregate includes native applications and is outside
+the default web scope. Documentation-only reviews use content and link checks.
 
 Run `just test` for integration tests if you touched `buzz-relay`,
 `buzz-db`, or `buzz-auth` — these require a running Postgres and Redis.

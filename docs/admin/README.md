@@ -17,7 +17,7 @@ BUZZ_ADMIN_API_ORIGIN=https://admin.example.com
 BUZZ_ADMIN_WEB_DIR=/srv/buzz/admin-web
 ```
 
-Plus one of the authentication modes below.
+Choose an authentication mode below. The base [Compose bundle](../../deploy/compose/compose.yml) does not pass these admin settings into the relay or publish its admin port. A private ingress and explicit service configuration are needed there.
 
 The bind address defaults to `127.0.0.1:3001` and must differ from the public
 relay bind address. Private ingress must forward to this listener. Set
@@ -95,9 +95,9 @@ require a `payload` tag containing the SHA-256 hex digest of the raw request
 body. A deployment-scoped replay guard rejects reused event IDs; Redis failure
 fails closed.
 
-Any auth failure (bad event, bad signature, expired, replay, unrecognised pubkey,
+Any auth failure (bad event, bad signature, expired proof, replay,
 missing/incorrect `payload` tag on mutations, duplicate `Authorization` header)
-returns `401` with `WWW-Authenticate: Nostr`. The dashboard's first-load probe
+returns `401` with `WWW-Authenticate: Nostr`. A valid signer without a staff grant receives `403`. The dashboard's first-load probe
 treats any non-`200` response as nip98 mode (only a `200` selects disabled
 mode), so a credential is always required unless the relay explicitly serves the
 unauthenticated surface.
@@ -106,7 +106,7 @@ The dashboard requires a NIP-07 browser extension (such as
 [nos2x](https://github.com/fiatjaf/nos2x) or [Alby](https://getalby.com)). If
 no extension is detected, the dashboard shows an installation screen. Once an
 extension is present, each API request is automatically signed with the
-principal's nostr key without any prompts.
+principal's Nostr key through the extension. Approval prompts depend on the signer.
 
 #### Principal model: Operator and Moderator
 
@@ -183,12 +183,12 @@ Only the exact value `disabled` is accepted.
 
 | | `nip98` (default) | `disabled` |
 |---|---|---|
-| Moderation reads | signed, any staff role | served to anyone who can reach the relay |
+| Moderation reads | signed, any staff role | served to anyone who can reach the private admin listener |
 | Writes (resolve, ban, timeout, delete, lift, feedback status) | signed, role-checked | refused (`403`) |
 | Staffing (`/operators`) | signed Operator | refused (`403`) |
 
 **What disabled mode exposes**, in every community the relay hosts, to anyone
-who can send it an HTTP request:
+who can reach the private admin listener:
 
 - reports, including reporter keys, private reporter notes, resolutions and the
   full content of reported messages, deleted ones included
@@ -203,24 +203,12 @@ who can send it an HTTP request:
 **Who should be able to reach it:** only people allowed to see all moderation
 data in every community. A company-wide VPN is usually a much larger group.
 
-**The whole relay port must be private, not just the admin hostname.** The admin
-API is served on the relay's main listener, and the admin hostname check
-compares against the caller's own `Host` header, which any client can set. A
-relay whose port is reachable from the internet exposes everything above even if
-the admin hostname resolves only inside a VPN. If the relay must be public, use
-`nip98`.
-
-Disabled mode records no reader identity. To act on anything, switch to `nip98`.
-
-The relay logs a `WARN` on every startup in this mode:
-
-```
-BUZZ_ADMIN_AUTH=disabled — the admin API serves every moderation read without
-authentication to anyone who can reach the relay: reports, feedback and
-attachments, restrictions, the community directory, member profiles and any
-stored message by ID, in every community. Writes and staffing are refused. Keep
-the whole relay port private to people allowed to see all of that
-```
+Keep the dedicated admin listener and any proxy that forwards to it private.
+The public relay listener does not mount these routes. The admin listener checks
+the request host, so a private DNS name alone cannot restrict who can read it.
+Disabled mode records no reader identity and refuses mutations. Use `nip98`
+for signed staff access. The startup warning about exposing moderation data
+applies to every network path that reaches the admin listener.
 
 The `Host`/`Origin` checks remain active, but they are not authentication. The
 dashboard detects that no credential is needed on first load (probe returns
@@ -326,11 +314,10 @@ rolling.
 
 For local review, run `just admin-seed` before `just admin`. `just admin`
 defaults to `BUZZ_ADMIN_AUTH=disabled`, so the dashboard renders without a
-credential. Unless the mode is exactly `nip98`, it binds the relay to
-`127.0.0.1` on the port from `BUZZ_BIND_ADDR` (default 3000), so
-unauthenticated moderation reads stay local even when the value is padded or
-misspelled; `BUZZ_ADMIN_AUTH=nip98` keeps `BUZZ_BIND_ADDR` as configured. The
-seed command also uploads real image and diagnostic fixtures to local MinIO.
+credential. The recipe defaults the dedicated admin listener to
+`127.0.0.1:3001`. Keep it and any proxy private when testing disabled mode.
+The public relay uses its separate `BUZZ_BIND_ADDR`. The seed command also
+uploads image and diagnostic fixtures to local MinIO.
 Feedback search and filters run over the bounded browser result
 set. The feedback **status** control (`new`/`reviewed`/`archived`) is
 server-backed: in `nip98` mode it `PATCH`es the relay and adopts the returned
@@ -348,12 +335,13 @@ cancel it first. To use it from the desktop admin console with `just dev`, add
 these to `.env` and restart `just dev`:
 
 ```bash
-BUZZ_ADMIN_HOST=admin.localhost:3000
+BUZZ_ADMIN_HOST=admin.localhost:3001
+BUZZ_ADMIN_BIND_ADDR=127.0.0.1:3001
 BUZZ_ADMIN_AUTH=nip98
 RELAY_OPERATOR_PUBKEYS=<your dev app pubkey, hex>
 ```
 
-Then set the admin origin in Settings → Admin to `http://admin.localhost:3000`.
+Then set the admin origin in Settings → Admin to `http://admin.localhost:3001`.
 
 ## Routes
 

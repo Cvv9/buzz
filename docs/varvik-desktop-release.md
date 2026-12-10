@@ -6,16 +6,13 @@ installer.
 
 The web application and the desktop application are separate artifacts:
 
-- A web/relay deployment changes server-backed data immediately: messages,
-  channels, agent records, and avatars.
+- Web and native clients read messages, channels, agent records and avatars from the relay. Changes to shared data do not require a native installer.
 - A native UI or Tauri change needs a desktop release. An updater-enabled
   desktop install checks at launch and every six hours, downloads a verified
   update, then asks the user to install and relaunch it.
 
-Treat every user-facing Buzz product release as coordinated: deploy the web
-build and publish a higher `desktop-v<VERSION>` containing the corresponding
-desktop implementation. Server-only data/configuration deployments do not need
-an empty native rebuild.
+VarVik ships the web app by default. A web or server release does not require
+a desktop build. Use this channel when a native release is explicitly requested.
 
 Do not point VarVik builds at the upstream `block/buzz` updater. It can replace
 a customized desktop client with an upstream build.
@@ -110,9 +107,14 @@ written key or share it through chat.
    & 'C:\Program Files\Git\bin\bash.exe' scripts/verify-varvik-desktop-release-readiness.sh
    ```
 
-3. Cut `desktop-v0.5.4` or a higher stable version. Publish the versioned
-   release first, then upload `latest.json` last. Confirm it contains
-   `darwin-aarch64`, `darwin-x86_64`, and `windows-x86_64` entries that point
+   On a fresh channel the readiness script also reports the missing
+   `buzz-desktop-latest` release. The first stable release workflow creates
+   it after publishing the versioned release. Resolve any separate signing
+   or repository configuration failures before releasing.
+
+3. Choose an unused, higher stable desktop version. The release workflow publishes the versioned
+   release first and uploads `latest.json` last. Confirm it contains
+   `darwin-aarch64`, `darwin-x86_64`, `linux-x86_64`, and `windows-x86_64` entries that point
    to assets in the same VarVik release channel.
 4. Install this first updater-enabled installer manually on Windows and each
    Mac architecture. Later coordinated desktop releases update in place;
@@ -124,7 +126,7 @@ On a clean device, install the matching package:
 
 - Apple Silicon Mac: `Buzz_<version>_aarch64.dmg`
 - Intel Mac: `Buzz_<version>_x64.dmg`
-- Windows: the Authenticode-signed x64 NSIS installer
+- Windows pilot builds use the `_alpha-unsigned` x64 NSIS installer. For distribution beyond the pilot, verify Authenticode signing separately.
 
 Sign in to the same Buzz identity and production community. The client should
 show the same server-backed agents, channels, messages, and avatars as the web
