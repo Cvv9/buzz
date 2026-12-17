@@ -8,142 +8,126 @@
     "viewBox": [
       1080,
       560
-    ]
+    ],
+    "output": "docs/architecture/relay-delivery.sequence.html",
+    "repository": {
+      "url": "https://github.com/Cvv9/buzz",
+      "revision": "0ca1dec767d06d351677c84f83187b8dd4daeda4"
+    }
   },
   "participants": [
     {
-      "id": "github",
+      "id": "tag",
       "type": "external",
-      "label": "GitHub",
-      "sublabel": "Source and CI records"
+      "label": "Release tag",
+      "sublabel": "or tag-bound rescue",
+      "sources": [
+        {
+          "path": ".github/workflows/docker.yml",
+          "line": 12,
+          "end_line": 33
+        }
+      ]
     },
     {
       "id": "actions",
       "type": "backend",
       "label": "Actions",
-      "sublabel": "Native image build"
+      "sublabel": "Build and qualify",
+      "sources": [
+        {
+          "path": ".github/workflows/docker.yml",
+          "line": 402,
+          "end_line": 474
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "security",
+      "label": "CI records",
+      "sublabel": "Same source SHA",
+      "sources": [
+        {
+          "path": ".github/workflows/docker.yml",
+          "line": 423,
+          "end_line": 469
+        }
+      ]
     },
     {
       "id": "registry",
       "type": "cloud",
       "label": "GHCR",
-      "sublabel": "Digests and attestations"
-    },
-    {
-      "id": "suite",
-      "type": "external",
-      "label": "Suite",
-      "sublabel": "Operator selection"
-    },
-    {
-      "id": "verifier",
-      "type": "security",
-      "label": "Verifier",
-      "sublabel": "Installed pin allowlist"
+      "sublabel": "Images and attestations",
+      "sources": [
+        {
+          "path": ".github/workflows/docker.yml",
+          "line": 545,
+          "end_line": 625
+        }
+      ]
     }
   ],
   "messages": [
     {
-      "from": "suite",
-      "to": "github",
-      "y": 160,
-      "label": "Relay tag or rescue at that exact tag",
-      "variant": "emphasis"
-    },
-    {
-      "from": "github",
+      "from": "tag",
       "to": "actions",
-      "y": 190,
-      "label": "Frozen source SHA",
+      "y": 160,
+      "label": "Tag or rescue at matching commit",
       "variant": "emphasis"
     },
     {
       "from": "actions",
       "to": "registry",
-      "y": 220,
-      "label": "Per-arch digests",
+      "y": 205,
+      "label": "Build and push per-architecture digests",
       "variant": "default"
     },
     {
       "from": "actions",
-      "to": "github",
+      "to": "ci",
       "y": 250,
-      "label": "Read same-SHA CI",
-      "variant": "default"
-    },
-    {
-      "from": "github",
-      "to": "actions",
-      "y": 280,
-      "label": "Trusted CI result",
-      "variant": "return"
-    },
-    {
-      "from": "actions",
-      "to": "suite",
-      "y": 310,
-      "label": "If unqualified: no release manifest",
+      "label": "Find successful same-SHA push CI",
       "variant": "security"
+    },
+    {
+      "from": "ci",
+      "to": "actions",
+      "y": 295,
+      "label": "Qualified run or failure / timeout",
+      "variant": "return"
     },
     {
       "from": "actions",
       "to": "registry",
       "y": 340,
-      "label": "If qualified: manifest",
+      "label": "On qualification: merge manifest",
       "variant": "emphasis"
     },
     {
-      "from": "registry",
-      "to": "suite",
-      "y": 370,
-      "label": "Digest + provenance",
-      "variant": "return"
-    },
-    {
-      "from": "suite",
-      "to": "verifier",
-      "y": 400,
-      "label": "Installed contract",
-      "variant": "default"
-    },
-    {
-      "from": "verifier",
-      "to": "suite",
-      "y": 430,
-      "label": "If matched: receipt",
-      "variant": "return"
-    },
-    {
-      "from": "verifier",
-      "to": "suite",
-      "y": 460,
-      "label": "If mismatch: hold",
+      "from": "actions",
+      "to": "registry",
+      "y": 385,
+      "label": "Attest provenance and release eligibility",
       "variant": "security"
     }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "Artifact and runtime",
+      "title": "Publication boundary",
       "items": [
-        "Candidate digests precede qualified release manifests",
-        "Main CI and Suite deployment remain separate decisions"
-      ]
-    },
-    {
-      "dot": "rose",
-      "title": "6 October observation",
-      "items": [
-        "Healthy Azure clean relay differs from the pinned native image",
-        "Installed verifier still targets the older fresh container"
+        "Pull requests build without publishing release manifests",
+        "Qualification requires successful same-SHA push CI"
       ]
     },
     {
       "dot": "emerald",
-      "title": "Independent recovery",
+      "title": "Evidence boundary",
       "items": [
-        "Timer backup completed: 28 artifacts, writers resumed",
-        "Inspected restore does not prove full app or table parity"
+        "Workflow configuration is source evidence, not a live deployment check",
+        "Release eligibility attestation applies to the release variant"
       ]
     }
   ]

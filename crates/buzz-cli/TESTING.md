@@ -1,6 +1,6 @@
 # buzz-cli Live Testing Guide
 
-Manual testing runbook for verifying every CLI command against a local relay.
+Manual checks for CLI commands against an isolated local relay.
 An agent or developer follows this step by step, running each command and
 checking the output.
 
@@ -16,7 +16,7 @@ docker compose ps
 # buzz-redis      healthy
 ```
 
-If not running: `just setup` from the repo root.
+Start the local services with the relay in step 3. Activate Hermit from the repository root in each shell with `. ./bin/activate-hermit`.
 
 Tools: `jq`, `curl`, Rust toolchain.
 
@@ -28,7 +28,7 @@ Tools: `jq`, `curl`, Rust toolchain.
 cargo build -p buzz-cli
 ```
 
-Use `cargo run -p buzz-cli --` or the built binary at `target/debug/buzz`.
+The snippets below invoke `buzz`. From the repository root, add `target/debug` to your shell’s path with `export PATH="$PWD/target/debug:$PATH"`, or invoke the binary by its full path.
 
 ---
 
@@ -37,9 +37,7 @@ Use `cargo run -p buzz-cli --` or the built binary at `target/debug/buzz`.
 In a separate terminal:
 
 ```bash
-cd REPOS/buzz-nostr
-set -a && source .env && set +a
-cargo run -p buzz-relay
+just relay  # from the repository root
 ```
 
 Verify:
@@ -53,44 +51,24 @@ The `.env` should have `BUZZ_REQUIRE_AUTH_TOKEN=false` for local dev.
 
 ---
 
-## 4. Mint Test Credentials
+## 4. Create a local test identity
 
-### Option A: buzz-admin (full scopes including admin)
-
-This mints a token with all CLI-relevant scopes (including `admin:channels`)
-via direct DB access. Use this for testing admin operations (archive,
-delete-channel, add/remove-channel-member).
+From the repository root, generate a disposable Nostr key and keep the secret
+in this shell. The CLI uses the key to sign requests.
 
 ```bash
-DATABASE_URL="${DATABASE_URL:?set DATABASE_URL for the local Buzz database}" \
-cargo run -p buzz-admin -- mint-token \
-  --name "cli-test" \
-  --scopes "messages:read,messages:write,channels:read,channels:write,users:read,users:write,files:read,files:write,admin:channels"
+identity=$(cargo run -p buzz-admin -- generate-key)
+export BUZZ_RELAY_URL=http://localhost:3000
+export BUZZ_PRIVATE_KEY=$(printf '%s\n' "$identity" | awk '/^Secret key:/ {print $3}')
+test_pubkey=$(printf '%s\n' "$identity" | awk '/^Public key:/ {print $3}')
+unset identity
 ```
 
-This generates a keypair and prints:
-- **Private key (nsec)** — save for `BUZZ_PRIVATE_KEY` testing
-
-Export:
-
-```bash
-export BUZZ_RELAY_URL="http://localhost:3000"
-export BUZZ_PRIVATE_KEY="nsec1..."   # from the mint output
-```
-
-### Scope reference
-
-| Scope | Self-mintable | Needed for |
-|-------|:---:|------------|
-| `messages:read` | ✅ | `messages get`, `messages thread`, `messages search`, `feed get` |
-| `messages:write` | ✅ | `messages send`, `messages edit`, `messages delete`, `reactions`, `messages vote` |
-| `channels:read` | ✅ | `channels list`, `channels get`, `channels members` |
-| `channels:write` | ✅ | `channels create`, `channels update`, `channels join`, `channels leave`, `channels topic`, `channels purpose` |
-| `users:read` | ✅ | `users get`, `users presence` |
-| `users:write` | ✅ | `users set-profile`, `users set-presence`, `users set-status` |
-| `files:read` | ✅ | — |
-| `files:write` | ✅ | — |
-| `admin:channels` | ❌ | `channels archive`, `channels unarchive`, `channels delete`, `channels add-member`, `channels remove-member` |
+A membership-enforcing relay also requires admission of the test pubkey. An
+operator of the isolated test relay can use `buzz-admin add-member --pubkey
+"$test_pubkey"` with its local database configuration. Use a channel created
+by the test identity for management checks. Relay admission and permission
+to administer a channel are separate.
 
 ---
 
@@ -186,7 +164,7 @@ buzz channels leave --channel "$CHANNEL_ID" | jq .
 buzz channels join --channel "$CHANNEL_ID" | jq .
 # Expected: {"event_id":"...","accepted":true,"message":"..."}
 
-# channels archive (requires admin:channels scope)
+# channels archive (use a channel the test identity can manage)
 buzz channels archive --channel "$CHANNEL_ID" | jq .
 # Expected: {"event_id":"...","accepted":true,"message":"..."}
 
@@ -328,7 +306,7 @@ echo "$DM_RESULT" | jq .
 # Expected: {"event_id":"...","accepted":true,"message":"...","dm_id":"<uuid>"}
 DM_ID=$(echo "$DM_RESULT" | jq -r '.dm_id')
 
-# dms add-member (requires messages:write scope — NOT admin:channels)
+# dms add-member (use a test conversation the caller can manage)
 buzz dms add-member --channel "$DM_ID" \
   --pubkey "0000000000000000000000000000000000000000000000000000000000000002" | jq .
 ```

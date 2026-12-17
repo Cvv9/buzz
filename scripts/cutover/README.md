@@ -1,13 +1,18 @@
 # 1321 cutover: single-community → multi-tenant
 
+> Historical procedure for the 1321 transition, not a current deployment or
+> recovery entrypoint. Later migrations exist; consult [deployment guidance](../../DEPLOYMENT.md)
+> and `crates/buzz-db/src/runtime/migration.rs` for the current migration path.
+> Do not apply this procedure to a current database without a separately reviewed upgrade plan.
+
 `1321_backfill_default_community.sql` is a **one-off operator script**, not a
 startup migration. It takes a pre-1321 (single-community) Buzz Postgres to the
 1321 multi-tenant schema, assigning every existing row to one default community
 derived from the deployment host.
 
 > It is **not** embedded in the relay binary. The relay's `sqlx::migrate!`
-> embeds only `migrations/0001_initial_schema.sql` — the consolidated 1321
-> schema. Fresh deployments need only that; this script exists solely to carry
+> embeds the migrations in `migrations/`, including the consolidated 1321
+> baseline and subsequent migrations. The historical cutover applies only the baseline; this script exists solely to carry
 > existing pre-1321 data across the rewrite. (It uses psql client features —
 > `\set`, `\ir`, `:'var'` interpolation, `\gset` — that the embedded sqlx
 > migrator cannot run, which is why it must live here and not under
@@ -16,9 +21,8 @@ derived from the deployment host.
 ## When you need it
 
 Only when upgrading a Postgres that already holds **pre-1321 single-community
-data** to 1321. A brand-new deployment does **not** run this — it provisions
-from `migrations/0001_initial_schema.sql` (or `schema/schema.sql`; with raw `psql`,
-run `cd schema && psql -f schema.sql` so its `\i` includes resolve) directly.
+data** to 1321. A brand-new deployment does **not** run this. Current schema setup must account
+for the migrations after `0001`; see the current deployment guidance and migration runner.
 
 ## Supported writer contract during transition
 

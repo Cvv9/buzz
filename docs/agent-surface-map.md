@@ -82,7 +82,7 @@ historical event.
 Primary files:
 
 - `crates/buzz-admin/src/main.rs`
-- `crates/buzz-db/src/user.rs`
+- `crates/buzz-db/src/store/user.rs`
 - `crates/buzz-db/src/lib.rs`
 - `deploy/compose/agent-entrypoint.sh`
 
@@ -283,7 +283,7 @@ Primary files:
 Primary files:
 
 - `crates/buzz-relay/src/handlers/side_effects.rs`
-- `crates/buzz-db/src/channel.rs`
+- `crates/buzz-db/src/store/channel.rs`
 - `crates/buzz-cli/src/commands/channels.rs`
 - `crates/buzz-sdk/src/builders.rs`
 - `desktop/src/features/channels/ui/ChannelManagementSheet.tsx`

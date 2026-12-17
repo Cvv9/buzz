@@ -164,6 +164,8 @@ Alerting rules ship as an opt-in prometheus-operator `PrometheusRule` (`promethe
 
 ## Relay configuration
 
+For single-node Compose, see the [relay service configuration](../deploy/compose/README.md#production-notes).
+
 Relay push is an explicit deployment opt-in through `BUZZ_PUSH_ENABLED=true`;
 the established strict boolean parser rejects unknown values and the default is
 false. When enabled, `BUZZ_PUSH_GATEWAY_DELIVERY_URL` is required and must be an
@@ -258,19 +260,24 @@ Store application profile is outside this internal evaluation.
 
 ## Helm production inputs
 
-The chart defaults to the `main` image tag because `.github/workflows/docker.yml` publishes it from the push-gateway lane. For a production rollout, open that workflow run's **Publish public push gateway image** job summary and copy its `sha256:...` digest. Verify the published subject and provenance before injecting it:
+The chart defaults to the upstream image `ghcr.io/block/buzz-push-gateway:main`.
+For the VarVik fork, the [Docker workflow](../.github/workflows/docker.yml)
+publishes from a relay release tag or a rescue dispatch at that tag. Read the
+**Publish public push gateway image** job summary for its digest. For the fork
+default, set `IMAGE_DIGEST` to the full `sha256:…` value and `SOURCE_SHA` to
+the reviewed 40-character commit, then verify the provenance.
 
 ```bash
 gh attestation verify \
-  oci://ghcr.io/block/buzz-push-gateway@sha256:<64-lowercase-hex> \
-  --repo block/buzz \
-  --signer-workflow block/buzz/.github/workflows/docker.yml \
-  --source-digest <40-lowercase-hex-source-commit>
+  "oci://ghcr.io/cvv9/buzz-push-gateway@${IMAGE_DIGEST}" \
+  --repo Cvv9/buzz \
+  --signer-workflow Cvv9/buzz/.github/workflows/docker.yml \
+  --source-digest "${SOURCE_SHA}"
 ```
 
-Only after that command succeeds, inject the exact digest as `image.digest` in
-the environment's GitOps values; the chart then renders
-`ghcr.io/block/buzz-push-gateway@sha256:...` and ignores the mutable tag.
+Set both `image.repository` and `image.digest` to the verified values in the
+deployment. If `GHCR_PUSH_GATEWAY_IMAGE` overrides the fork’s default image
+repository, use the published repository for both verification and deployment.
 `values-production.yaml` remains an intentionally invalid production-input
 contract: deployment CI must inject the verified image digest, the provisioned
 dogfood Apple application identifier and the actual PostgreSQL network. Set

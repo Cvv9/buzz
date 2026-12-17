@@ -1,6 +1,6 @@
 # Thread-window index deployment
 
-Migration `0049_thread_window_index.sql` adds the index used by opt-in,
+Migration [`0057_thread_window_index.sql`](../migrations/0057_thread_window_index.sql) adds the index used by opt-in,
 newest-first thread windows:
 
 ```sql
@@ -13,7 +13,7 @@ The migration bounds both lock acquisition and execution time. That is safe for
 fresh or small databases, but it deliberately fails instead of holding a
 write-conflicting table lock while building the index on a populated database.
 Brownfield deployments must prebuild the exact index concurrently before
-starting a relay version that includes migration 0049.
+starting a relay version that includes migration 0057.
 
 ## Brownfield procedure
 
@@ -27,7 +27,7 @@ CREATE INDEX CONCURRENTLY idx_thread_metadata_window
 ```
 
 Then verify that PostgreSQL considers the index ready, live, valid, and an exact
-match for the definition expected by migration 0049:
+match for the definition expected by migration 0057:
 
 ```sql
 SELECT
@@ -48,14 +48,14 @@ Expected flags are all `true`. The expected definition is:
 CREATE INDEX idx_thread_metadata_window ON public.thread_metadata USING btree (community_id, root_event_id, event_created_at DESC, event_id)
 ```
 
-After verification, deploy normally. Migration 0049 detects the prebuilt index,
+After verification, deploy normally. Migration 0057 detects the prebuilt index,
 skips the write-conflicting `CREATE INDEX`, validates the catalog shape again,
 and records the migration.
 
 ## Recovery
 
 A cancelled or failed concurrent build can leave an invalid index behind. Do not
-retry deployment against that remnant: migration 0049 rejects invalid, unready,
+retry deployment against that remnant: migration 0057 rejects invalid, unready,
 non-live, or differently defined indexes.
 
 Remove only the failed index, outside a transaction, then repeat the prebuild and

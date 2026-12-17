@@ -1,5 +1,7 @@
 # Staging dev relay images
 
+This upstream-only procedure runs in `block/buzz`. The workflow rejects dispatches from forks, including `Cvv9/buzz`. For VarVik delivery, see [CI/CD ownership](CI_CD.md).
+
 Use the **Staging dev relay image** GitHub Actions workflow to publish a pre-merge Buzz relay runtime image for bb-block staging.
 
 1. Run `.github/workflows/staging-dev-relay-image.yml` from the default branch.

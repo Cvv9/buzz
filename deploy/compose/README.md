@@ -19,9 +19,8 @@ cd deploy/compose
 BUZZ_COMPOSE_TLS=true ./run.sh start
 ```
 
-The bootstrap script should eventually replace manual `.env` editing for normal
-users. It is responsible for generating stable secrets and, optionally, an owner
-keypair.
+The launcher validates `.env` and rejects `CHANGE_ME` placeholders.
+Supply and back up stable secrets and the owner’s public key before starting.
 
 The default stack serves one browser workspace at the deployment root and keeps
 the repository browser at `/repos`. It does not provision or switch between
@@ -60,10 +59,10 @@ Operations webhook.
 Generation-ready visual briefs for this roster live in
 [`AGENT_AVATAR_PROMPTS.md`](AGENT_AVATAR_PROMPTS.md).
 
-The private agents publish owner-scoped directory metadata. The browser shows
-them only when the signed-in pubkey matches `VARUN_PUBKEY` (falling back to
-`RELAY_OWNER_PUBKEY`), and the ACP author gate accepts prompts only from that
-owner. This is in addition to channel membership enforcement.
+Private directory profiles identify their owner by pubkey. Founder Chief of
+Staff and Operations Desk use `VARUN_PUBKEY` with `RELAY_OWNER_PUBKEY` as
+fallback. Each Personal Assistant uses its own member’s pubkey. These agents
+start with owner-only prompt handling. Channel membership also applies.
 
 `Project Brain` receives only `PROJECT_INTELLIGENCE_READ_TOKEN`. `Market
 Intelligence`, `Founder Chief of Staff`, `Operations Desk`, `Opportunity Scout`,
@@ -73,9 +72,12 @@ cannot approve machine-submitted work.
 Their remote HTTP MCP endpoints are adapted to the agent's stdio-only MCP
 transport by the bundled `buzz-http-mcp-bridge`; the bridge never logs tokens.
 
-Each agent generates a stable Nostr identity in its own private named volume on
-first startup. To use API billing, set either `CODEX_API_KEY` or
-`OPENAI_API_KEY`, then:
+Before starting either profile, configure `BUZZ_RUNTIME_CONTROLLER_PRIVATE_KEY`,
+`BUZZ_HOSTED_AGENT_RUNTIME_CONTROLLER_PUBKEY` and `BUZZ_RUNTIME_CONTROLLER_AGENTS_JSON`.
+The service mapping must match each persisted agent identity and its supported
+runtime catalog. An operator must pre-register the agent pubkeys as relay members.
+Follow the [controller setup](../../docs/hosted-agent-runtime-control.md#compose-configuration).
+For API billing, also set `CODEX_API_KEY` or `OPENAI_API_KEY`, then run
 
 ```bash
 ./run.sh start-agents
@@ -122,8 +124,7 @@ automatic return). See [crates/buzz-acp/README.md § Provider
 failover](../../crates/buzz-acp/README.md#provider-failover) for the full
 trigger/threshold/cooldown semantics.
 
-Each container registers itself as a relay member and publishes its agent
-profile. An owner/admin then opens a channel in the browser and adds the relevant
+Each pre-registered agent publishes its profile when it starts. An owner/admin then opens a channel in the browser and adds the relevant
 shared or admin agent. Mentioning an agent sends work to its server runtime. The
 browser itself never receives the OpenAI credential and never runs shell or file
 tools.
@@ -138,11 +139,11 @@ prevents an unverified metric from producing an automatic celebration.
 The `personal-agents` profile provides one isolated identity and state volume
 for each of the five team members:
 
-- `Varun Companion` → `brief-varun`
-- `Vikram Companion` → `brief-vikram`
-- `Adhika Companion` → `brief-adhika`
-- `Swathi Companion` → `brief-swathi`
-- `Raja Companion` → `brief-raja`
+- `Varun Personal Assistant` → `brief-varun`
+- `Vikram Personal Assistant` → `brief-vikram`
+- `Adhika Personal Assistant` → `brief-adhika`
+- `Swathi Personal Assistant` → `brief-swathi`
+- `Raja Personal Assistant` → `brief-raja`
 
 Set `VARUN_PUBKEY`, `VIKRAM_PUBKEY`, `ADHIKA_PUBKEY`, `SWATHI_PUBKEY`, and
 `RAJA_PUBKEY` in `.env`. Varun may omit `VARUN_PUBKEY` when
@@ -162,17 +163,17 @@ connected sources and must name missing sources rather than inventing tasks.
 ### Safety boundary
 
 All hosted agents receive `agent-safety-policy.md` as team-owned instructions.
-The Compose runtime is read-only, unprivileged, has no Docker socket, and mounts
-no host repository. Its permission mode rejects requests to escape the normal
+The Compose agent containers use a read-only root filesystem, drop all
+capabilities and add back a limited set for initialization and process
+isolation. Root-owned initialization prepares state for separate runtime users.
+The agent containers mount neither a Docker socket nor a host repository. Its permission mode rejects requests to escape the normal
 sandbox. Agents can investigate and prepare work in their isolated runtime, but
 the deployment does not give them credentials to merge, deploy, stop services,
 delete repositories, or administer infrastructure.
 
-GitHub, Watchdog, and Sylars credentials are deliberately not part of this
-bundle. Add those later through separate least-privilege connectors: read access
-first, branch/draft-PR or ticket-update access second, and an owner approval gate
-for any destructive or production-changing action. A model subscription is not
-an authorization credential for those tools.
+The optional Project Intelligence and Sylars MCP credentials above are supplied
+by the operator. The base bundle does not provision direct GitHub or Watchdog
+credentials. Review connector permissions separately before granting access.
 
 ### Open the community in Buzz Desktop
 
@@ -180,27 +181,29 @@ In the browser workspace, open Settings and choose **Open in Buzz Desktop**.
 The browser mints a one-use invite and opens a `buzz://join` link. Buzz Desktop
 claims the invite using its own securely stored identity, adds the same relay as
 a community, and switches to it. For a local install the relay is
-`ws://localhost:3300`; on a server use its public `wss://` address.
+the configured `RELAY_URL`. The base host port defaults to 3000
+(`BUZZ_HTTP_PORT`). Use the canonical public `wss://` address on a server.
 
 ## Production notes
 
 - Requires Docker Compose v2.24.4 or newer; the TLS override uses Compose's
   `!reset` tag to remove the direct relay port when Caddy terminates HTTPS.
-- Default `BUZZ_IMAGE` tracks `ghcr.io/block/buzz:main` for early testing. Pin it to `ghcr.io/block/buzz:sha-<7>` or a semver release tag for production once available.
+- The bundled `BUZZ_IMAGE` default points to upstream `ghcr.io/block/buzz:main`. For the VarVik fork, configure the reviewed release image by digest. See [release identity](../../docs/deployment-identity.md) for the repository and verification procedure.
 - Keep `BUZZ_RELAY_PRIVATE_KEY`, `BUZZ_GIT_HOOK_HMAC_SECRET`, database/Redis,
   and S3 secrets stable across restarts.
 - `RELAY_OWNER_PUBKEY` is intentionally not prefixed with `BUZZ_`; it must be a
   64-character hex Nostr pubkey when closed relay mode is enabled.
-- `BUZZ_AUTO_MIGRATE` is opt-in. Set `BUZZ_AUTO_MIGRATE=true` or run
-  `buzz-admin migrate` before starting the relay when bootstrapping a fresh
-  database. Auto-migration requires an image that includes embedded SQLx
-  migrations.
+- The sample `.env` explicitly enables `BUZZ_AUTO_MIGRATE`. Without that value
+  the Compose fallback is false. For operator-managed migrations, disable
+  startup migration and run the matching `buzz-admin migrate` against the
+  target database before starting the relay.
 - The stack uses Postgres, Redis, MinIO, and a git data volume because
   those are real Buzz dependencies today. Minimal mode can simplify this later.
-- Mobile push remains off by default. To use the public gateway, keep the
-  template's explicit `BUZZ_PUSH_GATEWAY_DELIVERY_URL` and set
-  `BUZZ_PUSH_ENABLED=true`. To use another gateway, replace the exact HTTPS
-  `/v1/deliveries/apns` URL before enabling push.
+- Mobile push is off in the base bundle. Although the sample `.env` lists push
+  settings, `compose.yml` does not pass them to the relay container. To opt in,
+  supply `BUZZ_PUSH_ENABLED=true` and the exact HTTPS
+  `BUZZ_PUSH_GATEWAY_DELIVERY_URL` under the relay service’s environment in
+  your deployment configuration. See [gateway deployment](../../docs/push-gateway-deployment.md).
 - The bundled Compose stack fixes the relay endpoint to `http://minio:9000` and
   `BUZZ_S3_ADDRESSING_STYLE=path`: Docker DNS resolves `minio`, not
   `<bucket>.minio`. It is not configurable for an external S3 provider through

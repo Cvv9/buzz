@@ -403,7 +403,7 @@ from step 4 and @mention the agent:
 ```bash
 export BUZZ_PRIVATE_KEY=$SENDER_SK          # the key from step 4
 buzz messages send --channel "$CHANNEL" \
-  --content "Hey agent, reply PONG only."
+  --mention "$AGENT_PUBKEY" --content "Hey agent, reply PONG only."
 
 # Wait 10–90s, then read the channel — the agent's reply is a kind:9 from
 # AGENT_PUBKEY. The current ACP build is quiet on stdout during a turn, so
@@ -458,11 +458,11 @@ CLI-side, only two matter for testing:
 | `auth_error: BUZZ_PRIVATE_KEY is required` | Env not exported into the CLI's shell | `export BUZZ_PRIVATE_KEY=...` (or pass `--private-key`) |
 | `auth_error: BUZZ_AUTH_TAG verification failed … signature verification failed` | A stale `BUZZ_AUTH_TAG` inherited from a parent shell. The local dev relay rejects it. | `unset BUZZ_AUTH_TAG` (see the scrub block in step 1) |
 | `auth-required: verification failed` on a closed relay | NIP-OA attestation needed | Set `BUZZ_AUTH_TAG` to the owner-issued JSON, or relax `BUZZ_REQUIRE_RELAY_MEMBERSHIP` |
-| `channels list` empty after `channels create` | The CLI doesn't echo the channel UUID; use the filter shown in step 4 | Or `POST /query` with `{"kinds":[39002]}` |
+| `channels list` empty after `channels create` | Check the identity and relay used for both commands | The create response includes `channel_id`; membership can also be queried with `POST /query` and `{"kinds":[39002]}` |
 | ACP agent ignores all events | `BUZZ_ACP_RESPOND_TO=owner-only` (default) with no owner configured | Set `BUZZ_ACP_RESPOND_TO=anyone` for testing |
 | ACP logs `discovered 0 channel(s)` / `no channel subscriptions resolved` | Agent identity isn't a member of any channel | `buzz channels add-member --channel "$CHANNEL" --pubkey "$AGENT_PUBKEY" --role member` from another identity |
 | `GOOSE_MODE` warning, agent hangs | Not set | `export GOOSE_MODE=auto` |
-| Tests pass locally but CI fails | Forgot to run `just ci` | `just ci` runs the broad local gate, including desktop, web, mobile, and Rust checks |
+| Tests pass locally but CI fails | The affected CI lane was not exercised locally | Follow the web and affected server checks in `AGENTS.md`; `just ci` also runs native checks outside the default scope |
 
 ### Manual scheduled-agent workflow admission
 

@@ -28,8 +28,8 @@ Use this when the bot should be admitted as its own independent relay identity.
 
 ```bash
 BUZZ_RELAY_URL=ws://localhost:3000 \
-BUZZ_CHANNEL_ID=<channel-uuid> \
-BUZZ_BOT_PRIVATE_KEY=<bot-nsec-or-hex-secret> \
+BUZZ_CHANNEL_ID='<channel-uuid>' \
+BUZZ_BOT_PRIVATE_KEY='<bot-nsec-or-hex-secret>' \
 BUZZ_BOT_AUTH_MODE=standalone \
 cargo run --manifest-path examples/countdown-bot/Cargo.toml
 ```
@@ -51,9 +51,9 @@ Generate the auth tag on the fly:
 
 ```bash
 BUZZ_RELAY_URL=ws://localhost:3000 \
-BUZZ_CHANNEL_ID=<channel-uuid> \
-BUZZ_BOT_PRIVATE_KEY=<bot-nsec-or-hex-secret> \
-BUZZ_OWNER_PRIVATE_KEY=<owner-or-agent-nsec-or-hex-secret> \
+BUZZ_CHANNEL_ID='<channel-uuid>' \
+BUZZ_BOT_PRIVATE_KEY='<bot-nsec-or-hex-secret>' \
+BUZZ_OWNER_PRIVATE_KEY='<owner-or-agent-nsec-or-hex-secret>' \
 BUZZ_BOT_AUTH_MODE=owner-attested \
 cargo run --manifest-path examples/countdown-bot/Cargo.toml
 ```
@@ -61,9 +61,10 @@ cargo run --manifest-path examples/countdown-bot/Cargo.toml
 Or precompute and pass the tag explicitly:
 
 ```bash
+# Set BUZZ_CHANNEL_ID and BUZZ_BOT_PRIVATE_KEY in the environment first.
+BUZZ_RELAY_URL=ws://localhost:3000 \
 BUZZ_AUTH_TAG='["auth","<owner-pubkey>","","<sig>"]' \
 BUZZ_BOT_AUTH_MODE=owner-attested \
-# plus BUZZ_RELAY_URL, BUZZ_CHANNEL_ID, BUZZ_BOT_PRIVATE_KEY
 cargo run --manifest-path examples/countdown-bot/Cargo.toml
 ```
 
@@ -86,11 +87,10 @@ it to appear in members, resolve in mention autocomplete, or read/write messages
 
    ```bash
    . ./bin/activate-hermit
-   just setup
-   just relay
+   BUZZ_SERVE_WEB_WORKSPACE=true just relay-web
    ```
 
-2. Create or choose a channel in the desktop app and copy its UUID.
+2. Open the local relay in the browser (default `http://localhost:3000`). Create or choose a channel in the workspace and copy its UUID.
 
 3. Run the bot with one of the auth paths above.
 

@@ -13,7 +13,7 @@ For non-trivial planning/review, read [VISION.md](VISION.md), relevant `VISION_*
 ## Commands and gates
 
 - Before Git/hooks and development commands, activate Hermit: `. ./bin/activate-hermit` (Unix). In PowerShell use `./scripts/with-toolchain.ps1 <command...>`; never execute/dot-source the extensionless Unix activation file or rewrite hooks to compensate for PATH.
-- Setup: copy `.env.example` to `.env`, configure it, then `just setup`; `just relay` starts `ws://localhost:3000`.
+- Setup: copy `.env.example` to `.env`, configure it, then use `just relay` for the local relay and `just web` in another terminal for the browser workspace.
 - Before a PR, run formatting, static checks, web tests/builds and the tests for affected server packages; use the web-only scope above instead of `just ci`. Clippy does not replace fmt. Relay/db/auth changes also require affected integration tests with isolated Postgres + Redis.
 - Root Cargo excludes desktop. Run Tauri checks only for explicitly requested desktop work. Set the workdir on each command; shell CWD does not persist between tool calls.
 - Hooks auto-fix/re-stage formatting; `just fix-all` fixes formatting, `just hooks` reinstalls hooks. Commit with `git commit -s`; rebase/cherry-pick need `--signoff`. History rewrites/force-push need explicit authorization. This workspace restricts buzz to local work; do not push.
@@ -83,13 +83,15 @@ confirmation, not app runs.
 
 ## Surface-specific rules
 
-Desktop: use named rem text tokens (`text-base` for chat body/author; `text-2xs`/`text-3xs` for meta); no arbitrary px/rem/em text sizes. Register community-scoped singleton resets in `resetCommunityState()` in the same change.
+Desktop: use named rem text tokens (`text-message` for chat body/author; `text-2xs`/`text-3xs` for meta); no arbitrary px/rem/em text sizes. Register community-scoped singleton resets in `resetCommunityState()` in the same change.
 
 E2E: use `pnpm test:e2e:smoke`/`pnpm test:e2e:integration` in desktop, or `pnpm build:e2e`, never a plain build for mock bridge tests. Follow the validation reference for init/subscription/animation sequencing. PR screenshots must use `scripts/post-screenshots.sh`, never relay media/`buzz upload`/third-party hosts; validate hand-edited Markdown with `scripts/check-pr-image-urls.sh`. Publication still requires authorization.
 
-Mobile: no `StatefulWidget` or `print()`; use Riverpod/Hooks and logging. No cross-feature imports; keep one public widget/file, split at the 1000-line ceiling without overrides. Reuse runtime/build caches; no `flutter upgrade` absent a toolchain task. Report actual device/community/workflow evidence.
+Mobile: no `StatefulWidget` or `print()`; use Riverpod/Hooks and logging. No cross-feature imports; keep one public widget/file, split at the 1200-line Dart ceiling without overrides. Reuse runtime/build caches; no `flutter upgrade` absent a toolchain task. Report actual device/community/workflow evidence.
 
 ## Ecosystem
+
+The following diagram describes the upstream Block ecosystem. See [CI/CD ownership](docs/CI_CD.md) for the VarVik fork.
 
 ```
 block/buzz (source)
@@ -138,9 +140,9 @@ crates/
   sprig               # All-in-one harness bundling ACP, agent, and dev MCP
 
 desktop/              # Tauri 2 + React 19 desktop app
-web/                  # Browser web client (repo browser, served by the relay)
+web/                  # Browser workspace and repository browser
 mobile/               # Flutter mobile app
-migrations/           # SQL migrations (auto-applied on relay startup)
+migrations/           # SQL migrations (buzz-admin migrate, or BUZZ_AUTO_MIGRATE on relay startup)
 scripts/              # Dev tooling
 .env.example          # Config template — copy to .env before running
 ```
@@ -152,9 +154,8 @@ scripts/              # Dev tooling
 ```bash
 . ./bin/activate-hermit   # activate hermit toolchain (Rust, Node, etc.)
 cp .env.example .env      # configure local environment
-just setup                # install deps, run migrations
-just relay                # start relay at ws://localhost:3000
-just ci                   # run before any PR
+just relay                # start local services, migrate and run the relay
+# In a second terminal, activate Hermit and run just web for the browser workspace.
 ```
 
 See CONTRIBUTING.md for full setup details and dependency requirements.
@@ -163,9 +164,7 @@ See CONTRIBUTING.md for full setup details and dependency requirements.
 
 ## Quality Gates
 
-Run `just ci` before every PR — it runs repository-wide formatting, lint,
-and static checks; Rust, Tauri, desktop, and mobile tests; and desktop and web
-builds. Clippy passing does not mean fmt passes; run both.
+For VarVik web/server changes, select the checks in the product-scope rule above. The upstream `just ci` aggregate includes native applications. Run formatting and clippy separately for affected Rust code.
 For changes limited to Flutter/Dart code in the mobile app, run
 `just mobile-install mobile-check mobile-test` instead of `just ci`.
 Native code and build-configuration changes also require the corresponding
@@ -200,7 +199,7 @@ lane subprocesses resolve the pinned flutter/dart/lefthook even when an
 unactivated shell has Homebrew first. Activating Hermit remains recommended for
 non-hook commands.
 
-**Commit with `git commit -s`.** The required **DCO Check** fails any PR with a commit missing a `Signed-off-by` trailer, and `just hooks` installs a `commit-msg` hook that adds it to commits you create locally (`git rebase` and `git cherry-pick` still need `--signoff`) — if you build commit commands programmatically, include `-s` every time. To repair a branch that already has unsigned commits: `git rebase --signoff main`, then force-push.
+**Commit with `git commit -s`.** The required **DCO Check** fails any PR with a commit missing a `Signed-off-by` trailer, and `just hooks` installs a `commit-msg` hook that adds it to commits you create locally (`git rebase` and `git cherry-pick` still need `--signoff`) — if you build commit commands programmatically, include `-s` every time. Repairing unsigned history requires explicit authorization for the rewrite. Keep this checkout local.
 
 Additional rules:
 - No `unsafe` code
@@ -612,7 +611,7 @@ description. See [PR #803](https://github.com/block/buzz/pull/803).
 4. **Worktrees: `cd` in the same command** — shell CWD doesn't persist between tool calls. Use `cd /path && cargo build` as one command.
 5. **Desktop crate excluded from root workspace** — `cargo test` at repo root does NOT run desktop tests. Use `cargo test --manifest-path desktop/src-tauri/Cargo.toml` explicitly.
 6. **React render perf: `React.memo` is all-or-nothing** — it only skips a re-render when *every* prop is reference-stable; one unstable prop (inline arrow/JSX, or a hook returning a fresh `{}`/`[]`/`Map` each render) defeats it. Two repeat offenders: (a) React Query results (`useMutation`/`useQuery`) are a **new object each render** — depend on the stable method (`mutation.mutateAsync`), not the object; (b) derived `Map`/array state that recomputes on a version bump — wrap in a content-equality ref cache (`shared/hooks/useStableReference.ts`). When chasing interaction lag, **measure with DevTools closed and no perf probes** (an open Web Inspector + per-keystroke `console.log` inflate the numbers), and isolate by removing one suspect at a time rather than guessing.
-7. **`pgschema` omits seed DML and some storage parameters** — `schema/schema.sql` is an ordered `\i` manifest: `schema/tables/public/<table>.sql` holds only that table's `CREATE TABLE` and `CREATE INDEX` statements (one table per file, the shape SchemaBot reads), and types, functions, partitions, triggers, and seed rows live in the sibling `schema/` directories. Fresh desired-state bootstraps use `./bin/pgschema apply`, which does not execute `INSERT` statements or preserve every table storage parameter from `schema/schema.sql`. Put each unsupported invariant in `scripts/reconcile-schema-after-pgschema.sql` as an idempotent convergence statement plus a live catalog or data assertion. Every `pgschema apply` caller must run that script. A string assertion against `schema.sql` alone does not prove the pgschema-created database has the intended state.
+7. **`pgschema` omits seed DML and some storage parameters** — `schema/schema.sql` contains the desired-state SQL in this checkout. Fresh desired-state bootstraps use `./bin/pgschema apply`, which does not execute `INSERT` statements or preserve every table storage parameter from `schema/schema.sql`. Put each unsupported invariant in `scripts/reconcile-schema-after-pgschema.sql` as an idempotent convergence statement plus a live catalog or data assertion. Every `pgschema apply` caller must run that script. A string assertion against `schema.sql` alone does not prove the pgschema-created database has the intended state.
 
 ---
 
@@ -664,7 +663,7 @@ rem-based token** (in `desktop/tailwind.config.js` under `theme.extend.fontSize`
 rather than an arbitrary literal. A CI guard (`pnpm check:px-text`, in
 `desktop/scripts/check-px-text.mjs`) scans all of `desktop/src` and fails on any
 new arbitrary text-size literal — px **or** rem/em. Genuinely decorative glyphs
-(e.g. the `text-[6rem]` avatar emoji) are allowlisted by `path:line` in that
+(e.g. the `text-[6rem]` avatar emoji) are allowlisted by file path and matched literal in that
 script.
 
 ### Community Switching
@@ -690,7 +689,7 @@ truth.
 Key files:
 - `desktop/src/app/App.tsx` — community key, init gate, remount boundary
 - `desktop/src/features/communities/useCommunityInit.ts` — `resetCommunityState()`, applies config to Tauri backend
-- `desktop/src/main.tsx` — provider hierarchy (`QueryClientProvider` > `App`)
+- `desktop/src/main.tsx` mounts the app. The community-keyed query provider lives in `desktop/src/app/App.tsx`.
 
 ---
 
@@ -701,7 +700,7 @@ The mobile app lives in `mobile/` — a Flutter app using Riverpod + Hooks.
 ### Architecture
 
 - **State management:** Riverpod + `flutter_hooks` (`HookConsumerWidget`)
-- **Theme:** Catppuccin Latte (light) / Macchiato (dark) — matches desktop
+- **Theme:** Buzz light/dark by default, following system appearance. See `mobile/lib/shared/theme/theme_provider.dart`.
 - **Features:** Isolated under `lib/features/`, shared code in `lib/shared/`
 - **Nostr models:** `lib/shared/relay/nostr_models.dart` — event kinds must
   stay in sync with `desktop/src/shared/constants/kinds.ts`
